@@ -6,7 +6,7 @@ const universe = JSON.parse(process.env.STOCK_UNIVERSE || '{}');
 const stockCodes = [...new Set(universe.stocks || [])];
 const indexDefs = universe.indexes || [];
 const allCodes = [...new Set([...stockCodes, ...indexDefs.map((item) => item.code)])];
-if (keyBytes.length !== 32 || !stockCodes.length || allCodes.length > 400) {
+if (keyBytes.length !== 32 || !stockCodes.length || allCodes.length > 600) {
   throw new Error('Invalid snapshot key or stock universe');
 }
 
