@@ -3,6 +3,19 @@ import fs from 'node:fs';
 
 const keyBytes = Buffer.from(process.env.SNAPSHOT_KEY || '', 'base64');
 const universe = JSON.parse(process.env.STOCK_UNIVERSE || '{}');
+const watchlistPath = process.env.WATCHLIST_SNAPSHOT || 'watchlist-snapshot.json';
+if (fs.existsSync(watchlistPath)) {
+  const envelope = JSON.parse(fs.readFileSync(watchlistPath, 'utf8'));
+  const watchlistKey = await webcrypto.subtle.importKey('raw', keyBytes, { name: 'AES-GCM' }, false, ['decrypt']);
+  const decrypted = await webcrypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: Buffer.from(envelope.iv, 'base64') },
+    watchlistKey,
+    Buffer.from(envelope.data, 'base64'),
+  );
+  const watchlist = JSON.parse(new TextDecoder().decode(decrypted));
+  if (!Array.isArray(watchlist.poolCodes) || !watchlist.poolCodes.length) throw new Error('Invalid encrypted pool universe');
+  universe.stocks = watchlist.poolCodes;
+}
 const stockCodes = [...new Set(universe.stocks || [])];
 const indexDefs = universe.indexes || [];
 const allCodes = [...new Set([...stockCodes, ...indexDefs.map((item) => item.code)])];
