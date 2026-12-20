@@ -1,0 +1,39 @@
+name: update-encrypted-market-snapshot
+
+on:
+  schedule:
+    - cron: '*/30 1-7 * * 1-5'
+    - cron: '0 13 * * 1-5'
+    - cron: '30 23 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: encrypted-market-snapshot
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SNAPSHOT_KEY: ${{ secrets.SNAPSHOT_KEY }}
+      STOCK_UNIVERSE: ${{ secrets.STOCK_UNIVERSE }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fetch and encrypt public market snapshot
+        run: node scripts/update_snapshot.mjs
+      - name: Commit encrypted snapshot
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add snapshot.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update encrypted market snapshot"
+            git push
+          fi
